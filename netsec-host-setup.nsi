@@ -1,5 +1,6 @@
 ; NetSec Host installer: current user only (no admin), Chrome + Edge.
-; Build: makensis netsec-host-setup.nsi  -> NetSecHost-Setup.exe
+; Build: cargo build --release --target x86_64-pc-windows-gnu, copy target\...\netsec-host.exe here, then
+;        makensis netsec-host-setup.nsi  -> NetSecHost-Setup.exe
 Unicode true
 !include MUI2.nsh
 !include nsDialogs.nsh
@@ -9,10 +10,10 @@ Name "NetSec Host"
 OutFile "NetSecHost-Setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\NetSecHost"
-VIProductVersion "1.0.1.0"
+VIProductVersion "2.0.0.0"
 VIAddVersionKey "ProductName" "NetSec Host"
 VIAddVersionKey "FileDescription" "NetSec Inspector local helper (optional)"
-VIAddVersionKey "FileVersion" "1.0.1"
+VIAddVersionKey "FileVersion" "2.0.0"
 VIAddVersionKey "LegalCopyright" "NetSec Inspector"
 
 ; same shield icon as the extension (icons/icon.svg)
@@ -46,19 +47,19 @@ Function IdLeave
 FunctionEnd
 
 Section "Install"
-  ; install.ps1 validates the IDs, copies the host to $INSTDIR, writes the manifest and HKCU keys
-  InitPluginsDir
-  SetOutPath "$PLUGINSDIR\src"
-  File netsec-host.ps1
-  File netsec-host.bat
-  File install.ps1
-  nsExec::ExecToLog 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\src\install.ps1" -ExtensionIds "$Ids"'
+  ; netsec-host.exe --install validates the IDs (or finds the extension), writes the manifest and HKCU keys
+  SetOutPath "$INSTDIR"
+  ; files of the old PowerShell host (v1.x)
+  Delete "$INSTDIR\netsec-host.ps1"
+  Delete "$INSTDIR\netsec-host.bat"
+  File netsec-host.exe
+  nsExec::ExecToLog '"$INSTDIR\netsec-host.exe" --install "$Ids"'
   Pop $0
   ${If} $0 == 2
     MessageBox MB_ICONSTOP "ไม่พบ NetSec Inspector ใน Chrome / Edge กรุณาติดตั้ง extension ก่อน แล้วรันตัวติดตั้งนี้ใหม่ (หรือวาง Extension ID ในหน้าที่ 2)"
     Abort
   ${ElseIf} $0 != 0
-    MessageBox MB_ICONSTOP "ติดตั้งไม่สำเร็จ (PowerShell ถูกปิดใช้งานหรือผิดพลาด) รหัส $0 ดูรายละเอียดในหน้าต่างนี้"
+    MessageBox MB_ICONSTOP "ติดตั้งไม่สำเร็จ รหัส $0 ดูรายละเอียดในหน้าต่างนี้"
     Abort
   ${EndIf}
   SetOutPath "$INSTDIR"
@@ -67,7 +68,7 @@ Section "Install"
   WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKCU "${UNINST}" "DisplayName" "NetSec Host (NetSec Inspector)"
   WriteRegStr HKCU "${UNINST}" "DisplayIcon" "$INSTDIR\netsec.ico"
-  WriteRegStr HKCU "${UNINST}" "DisplayVersion" "1.0.1"
+  WriteRegStr HKCU "${UNINST}" "DisplayVersion" "2.0.0"
   WriteRegStr HKCU "${UNINST}" "Publisher" "NetSec Inspector"
   WriteRegStr HKCU "${UNINST}" "UninstallString" '"$INSTDIR\uninstall.exe"'
   WriteRegStr HKCU "${UNINST}" "InstallLocation" "$INSTDIR"
@@ -78,6 +79,7 @@ Section "Install"
 SectionEnd
 
 Section "Uninstall"
+  nsExec::Exec '"$INSTDIR\netsec-host.exe" --uninstall'
   DeleteRegKey HKCU "Software\Google\Chrome\NativeMessagingHosts\com.netsec.host"
   DeleteRegKey HKCU "Software\Microsoft\Edge\NativeMessagingHosts\com.netsec.host"
   DeleteRegKey HKCU "${UNINST}"
