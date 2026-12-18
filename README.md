@@ -1,6 +1,6 @@
 # NetSec Host
 
-Optional Windows helper for the [NetSec Inspector](https://github.com/attasit-dev/netsec-inspector) browser extension (Chrome and Edge). It adds checks a browser cannot do by itself, run from your own PC:
+Version 2.0.0, written in Rust (one `netsec-host.exe`, no PowerShell). Optional Windows helper for the [NetSec Inspector](https://github.com/attasit-dev/netsec-inspector) browser extension (Chrome and Edge). It adds checks a browser cannot do by itself, run from your own PC:
 
 - Ping and traceroute (Windows ICMP API, no admin rights; IPv4 targets only for now)
 - TLS: negotiated version and cipher, certificate (expiry, issuer, SAN, key size, chain), and which of TLS 1.0 / 1.1 / 1.2 / 1.3 the server accepts
@@ -8,7 +8,9 @@ Optional Windows helper for the [NetSec Inspector](https://github.com/attasit-de
 - TCP port check (the extension runs it only after you confirm you are authorized; at most 20 ports per request)
 - DNS lookups through this PC's resolver, and DNS server health (SOA serial on every NS)
 
-Without it the extension still works.
+Without it the extension still works. Requirements: Windows 10/11 or Windows Server, x64, Chrome or Edge.
+
+It runs only when the extension calls it: it does not listen on any port and sends results only back to the extension.
 
 The older PowerShell version (1.0.x) stays available: release [v1.0.1](../../releases/tag/v1.0.1) and its source under tag `v1.0.1`.
 
